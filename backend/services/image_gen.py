@@ -151,7 +151,7 @@ class ImageGenerator:
         raise GenerationError(f"Image generation failed after {self.max_retries} attempts", "max_retries")
     
     def _get_brand_context(self, brand: str) -> str:
-        """Retrieve brand context from vector store."""
+        """Retrieve brand context from vector store (deprecated - use prompt orchestrator)."""
         try:
             from services.vector_store import VectorStore
             vector_store = VectorStore()
@@ -172,7 +172,7 @@ class ImageGenerator:
                 if text:
                     context_parts.append(text)
             
-            brand_context = " ".join(context_parts[:3])  # Use top 3 results
+            brand_context = " ".join(context_parts[:3])
             logger.info(f"Retrieved brand context for {brand}: {brand_context[:200]}...")
             return brand_context
             
@@ -189,7 +189,6 @@ class ImageGenerator:
             brand_prefix = f"Brand context: {brand_context[:300]}. "
             logger.info(f"Enhanced prompt with brand context")
         
-        # Detect context and add appropriate styling
         if any(word in prompt.lower() for word in ['product', 'brand', 'campaign']):
             return f"{brand_prefix}Professional marketing campaign photography: {prompt}. {quality}, commercial style, product showcase"
         elif any(word in prompt.lower() for word in ['lifestyle', 'people', 'scene', 'setting']):
@@ -200,3 +199,72 @@ class ImageGenerator:
             return f"{brand_prefix}Modern innovative design photograph: {prompt}. {quality}, contemporary, sleek, cutting-edge"
         else:
             return f"{brand_prefix}{prompt}. {quality}"
+    
+    def generate_with_orchestrator(
+        self,
+        prompt: str,
+        brand: str = None,
+        market: str = None,
+        template_type: str = None,
+        template_fields: dict = None,
+        style_preset: str = None,
+        lighting_preset: str = None,
+        steps: int = None,
+        size: str = None,
+        seed: int = -1,
+        **kwargs
+    ) -> dict:
+        """
+        Generate an image using the prompt orchestrator.
+        
+        Args:
+            prompt: Text description
+            brand: Brand name
+            market: Market/region
+            template_type: Template identifier
+            template_fields: Template field values
+            style_preset: Style preset
+            lighting_preset: Lighting preset
+            steps: Inference steps
+            size: Image size
+            seed: Random seed
+            **kwargs: Additional parameters
+            
+        Returns:
+            Dict with image_path and prompt metadata
+        """
+        from services.prompt_orchestrator import create_prompt_orchestrator
+        from services.vector_store import VectorStore
+        
+        vector_store = VectorStore()
+        orchestrator = create_prompt_orchestrator(vector_store)
+        
+        prompt_result = orchestrator.build_master_prompt(
+            user_prompt=prompt,
+            brand=brand,
+            market=market,
+            template_type=template_type,
+            template_fields=template_fields,
+            style_preset=style_preset,
+            lighting_preset=lighting_preset,
+            engine_type="image"
+        )
+        
+        enhanced_prompt = prompt_result["enhanced_prompt"]
+        
+        image_path = self.generate(
+            prompt=enhanced_prompt,
+            steps=steps,
+            size=size,
+            seed=seed,
+            brand=None
+        )
+        
+        return {
+            "image_path": image_path,
+            "original_prompt": prompt_result["original_prompt"],
+            "enhanced_prompt": enhanced_prompt,
+            "negative_prompt": prompt_result["negative_prompt"],
+            "brand_context": prompt_result["brand_context"],
+            "metadata": prompt_result["metadata"]
+        }

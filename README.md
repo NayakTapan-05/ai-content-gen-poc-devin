@@ -1,6 +1,6 @@
-# AI Content Generation POC
+# Brand DNAi Content Studio
 
-A fully functional open-source AI content generation system with RAG-based chat, image generation, and video generation capabilities. Built with FastAPI backend and Streamlit frontend, using only open-source tools and free-tier APIs.
+A fully functional open-source AI content generation system with RAG-based chat, image generation, and video generation capabilities. Built with FastAPI backend and Next.js + React + TypeScript frontend, using only open-source tools and free-tier APIs.
 
 ## Features
 
@@ -15,18 +15,25 @@ A fully functional open-source AI content generation system with RAG-based chat,
 ## Architecture
 
 ```
-ai-content-gen-poc/
+ai-content-gen-poc-devin/
 ├── backend/              # FastAPI backend
 │   ├── app/             # API endpoints
-│   ├── services/        # Business logic (RAG, image gen, video gen)
+│   ├── services/        # Business logic (RAG, image gen, video gen, prompt orchestrator)
 │   ├── common/          # Shared utilities (storage, metadata, error handling)
-│   └── config/          # Configuration management
-├── frontend/            # Streamlit UI
+│   ├── config/          # Configuration management
+│   └── tests/           # Smoke tests
+├── frontend/            # Next.js + React + TypeScript UI
+│   ├── app/             # Next.js pages (Home, Image, Video, Brand DNAi, Library, Settings)
+│   ├── components/      # React components
+│   ├── lib/             # API client and utilities
+│   └── styles/          # Global styles
 ├── data/               # Runtime data (NOT in git)
 │   ├── chroma/         # Vector database
 │   ├── outputs/        # Generated images and videos
 │   └── uploaded_files/ # Brand documents
 ├── models/             # AI models (NOT in git)
+├── docker-compose.yml  # Docker setup
+├── Makefile           # Convenience commands
 └── scripts/            # Utilities and sample data
 ```
 
@@ -37,27 +44,59 @@ ai-content-gen-poc/
 
 ## Quick Start
 
-### 1. Clone and Setup
+### Option 1: Using Make (Recommended)
 
 ```bash
-cd /home/ubuntu/repos/ai-content-gen-poc
+# Setup everything (creates directories, installs dependencies)
+make setup
 
-# Create backend virtual environment
+# Start both backend and frontend in development mode
+make dev
+```
+
+The backend will be available at http://localhost:8000
+The frontend will be available at http://localhost:3000
+
+### Option 2: Using Docker Compose
+
+```bash
+# Start both backend and frontend
+docker-compose up
+
+# Or run in background
+docker-compose up -d
+```
+
+### Option 3: Manual Setup
+
+#### Backend Setup
+
+```bash
 cd backend
+
+# Create virtual environment
 python3.12 -m venv .venv
 source .venv/bin/activate
 
-# Install backend dependencies
+# Install dependencies
 pip install fastapi uvicorn chromadb sentence-transformers pillow imageio \
     imageio-ffmpeg numpy requests python-dotenv llama-cpp-python \
     sqlalchemy pydantic-settings python-multipart
 
-cd ..
+# Start backend
+python -m uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload
+```
 
-# Install frontend dependencies
+#### Frontend Setup
+
+```bash
 cd frontend
-pip install -r requirements.txt
-cd ..
+
+# Install dependencies
+npm install
+
+# Start development server
+npm run dev
 ```
 
 ### 2. Configure Environment
@@ -86,14 +125,7 @@ python -m uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload
 
 The backend will be available at http://localhost:8000
 
-### 4. Start Frontend (in a new terminal)
-
-```bash
-cd frontend
-streamlit run app.py
-```
-
-The frontend will be available at http://localhost:8501
+The frontend will be available at http://localhost:3000
 
 ### 5. Load Brand Data
 

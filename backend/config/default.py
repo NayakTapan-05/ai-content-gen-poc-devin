@@ -31,7 +31,7 @@ class Settings(BaseSettings):
     
     HF_TOKEN: str = ""
     
-    DATABASE_URL: str = f"sqlite:///{BASE_DIR}/data/metadata.db"
+    DATABASE_URL: str = f"sqlite:///{str(BASE_DIR.absolute())}/data/metadata.db"
     
     STORAGE_BACKEND: str = "local"  # local or minio
     MINIO_ENDPOINT: str = ""
